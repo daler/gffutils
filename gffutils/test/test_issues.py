@@ -697,3 +697,20 @@ def test_issue_212():
     f = next(iter(gffutils.DataIterator(data, from_string=True, dialect=inferred_dialect)))
     assert f.dialect["semicolon in quotes"]
     assert f.attributes["note"] == ["Evidence 1a: Function from experimental evidences in the studied strain; PubMedId: 2167836, 2846289, 12682299, 16120674, 1779750, 28166228; Product type f : factor"]
+
+
+def test_create_unique_skips_existing_generated_id():
+    data = (
+        "chr1\tx\tgene\t1\t2\t.\t+\t.\tID=gene_1\n"
+        "chr1\tx\tgene\t3\t4\t.\t+\t.\tID=gene\n"
+        "chr1\tx\tgene\t5\t6\t.\t+\t.\tID=gene\n"
+        "chr1\tx\tgene\t7\t8\t.\t+\t.\tID=gene\n"
+    )
+    db = gffutils.create_db(data, ":memory:", from_string=True, merge_strategy="create_unique")
+
+    assert [(feature.id, feature.start) for feature in db.all_features(order_by="start")] == [
+        ("gene_1", 1),
+        ("gene", 3),
+        ("gene_2", 5),
+        ("gene_3", 7),
+    ]
