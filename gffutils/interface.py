@@ -998,6 +998,28 @@ class FeatureDB(object):
 
             last_feature = f
 
+    def orphans(self):
+        """Yield GFF features with annotated parents that are all missing.
+
+        Features without a Parent attribute, and features with at least one
+        parent in the database, are left alone. To remove the reported
+        features, pass a snapshot to ``db.delete(list(db.orphans()))``.
+        """
+        for feature in self.all_features():
+            parent_ids = feature.attributes.get("Parent")
+            if not parent_ids:
+                continue
+            if isinstance(parent_ids, str):
+                parent_ids = [parent_ids]
+            for parent_id in parent_ids:
+                try:
+                    self[parent_id]
+                except FeatureNotFoundError:
+                    continue
+                break
+            else:
+                yield feature
+
     def delete(self, features, make_backup=True, **kwargs):
         """
         Delete features from database.
