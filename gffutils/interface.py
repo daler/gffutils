@@ -1002,23 +1002,47 @@ class FeatureDB(object):
         """Yield GFF features with annotated parents that are all missing.
 
         Features without a Parent attribute, and features with at least one
-        parent in the database, are left alone. To remove the reported
-        features, pass a snapshot to ``db.delete(list(db.orphans()))``.
+        parent in the database, are left alone. Use remove_orphans() to delete
+        these features and any descendants orphaned by their removal.
         """
+        yield from self._orphans(set())
+
+    def _orphans(self, ignored_ids):
+        cursor = self.conn.cursor()
         for feature in self.all_features():
+            if feature.id in ignored_ids:
+                continue
             parent_ids = feature.attributes.get("Parent")
             if not parent_ids:
                 continue
             if isinstance(parent_ids, str):
                 parent_ids = [parent_ids]
             for parent_id in parent_ids:
-                try:
-                    self[parent_id]
-                except FeatureNotFoundError:
+                if parent_id in ignored_ids:
                     continue
-                break
+                if cursor.execute(
+                    "SELECT 1 FROM features WHERE id = ?", (parent_id,)
+                ).fetchone():
+                    break
             else:
                 yield feature
+
+    def remove_orphans(self, make_backup=True):
+        """Delete GFF orphans and descendants that lose all their parents.
+
+        Uses delete() for the update and optional backup. Inspect the directly
+        orphaned features with orphans() before making changes.
+        """
+        orphan_ids = set()
+        while True:
+            found = {feature.id for feature in self._orphans(orphan_ids)}
+            if not found:
+                break
+            orphan_ids.update(found)
+
+        if orphan_ids:
+            self.delete(orphan_ids, make_backup=make_backup)
+        return self
 
     def delete(self, features, make_backup=True, **kwargs):
         """
