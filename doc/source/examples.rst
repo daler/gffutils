@@ -719,16 +719,15 @@ Export a database to GFF3
 -------------------------
 
 Use :class:`gffutils.gffwriter.GFFWriter` to write the directives from
-``db.directives`` followed by the features. Set ``with_header=False`` so that
-the writer's own comment does not precede the GFF3 version directive.
+``db.directives`` followed by the features. This writes the GFF3 version directive
+before the optional writer comment.
 
 .. code-block:: python
 
     from gffutils.gffwriter import GFFWriter
 
-    writer = GFFWriter("output.gff3", with_header=False)
+    writer = GFFWriter("output.gff3", directives=db.directives)
     try:
-        writer.write_directives(db.directives)
         writer.write_recs(db.all_features())
     finally:
         writer.close()
