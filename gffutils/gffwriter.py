@@ -67,6 +67,15 @@ class GFFWriter:
             )
             self.out_stream.write("%s\n" % (header))
 
+    def write_directives(self, directives):
+        """Write GFF directives, such as those from FeatureDB.directives.
+
+        Pass directives without the leading ## and call this before
+        writing any feature records.
+        """
+        for directive in directives:
+            self.out_stream.write("##%s\n" % directive)
+
     def write_rec(self, rec):
         """
         Output record to file.
