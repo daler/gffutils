@@ -713,3 +713,21 @@ longer to import:
 
 >>> for i, j in zip(db.all_features(), db2.all_features()):
 ...     assert i == j
+
+
+Export a database to GFF3
+-------------------------
+
+Use :class:`gffutils.gffwriter.GFFWriter` to write the directives from
+``db.directives`` followed by the features. This writes the GFF3 version directive
+before the optional writer comment.
+
+.. code-block:: python
+
+    from gffutils.gffwriter import GFFWriter
+
+    writer = GFFWriter("output.gff3", directives=db.directives)
+    try:
+        writer.write_recs(db.all_features())
+    finally:
+        writer.close()

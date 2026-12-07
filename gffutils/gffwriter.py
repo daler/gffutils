@@ -29,11 +29,16 @@ class GFFWriter:
         If True and if `out` is a filename, then write the file in place (uses
         named temporary files.)
 
+    directives: iterable of strings
+        GFF directives, such as FeatureDB.directives. An existing ## prefix
+        and trailing line endings are optional.
+        These are written first, before the optional header comment.
+
     TODO: Add make separate GTFWriter class or add support
     for GTF here.
     """
 
-    def __init__(self, out, with_header=True, in_place=False):
+    def __init__(self, out, with_header=True, in_place=False, directives=()):
         if isinstance(out, os.PathLike):
             out = os.fspath(out)
         self.out = out
@@ -58,6 +63,11 @@ class GFFWriter:
                 # streams, since no filenames are involved
                 raise ValueError("Cannot use 'in_place' when writing to " "a stream.")
             self.out_stream = out
+        for directive in directives:
+            directive = directive.rstrip("\r\n")
+            if not directive.startswith("##"):
+                directive = "##" + directive
+            self.out_stream.write(directive + "\n")
         # write header if asked
         if self.with_header:
             timestamp = strftime("%Y-%m-%d %H:%M:%S", localtime())
