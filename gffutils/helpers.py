@@ -73,6 +73,7 @@ def _choose_dialect(features):
     # for the final dialect.
     count = {k: {} for k in constants.dialect.keys()}
 
+    quote_overrides = []
     for feature in features:
 
         # Number of attributes is currently being used as the weight for
@@ -84,6 +85,9 @@ def _choose_dialect(features):
         weight = len(feature.attributes)
 
         for k, v in feature.dialect.items():
+            if k == "quote overrides":
+                quote_overrides.append(v)
+                continue
             if isinstance(v, list):
                 v = tuple(v)
             val = count[k].get(v, 0)
@@ -102,6 +106,11 @@ def _choose_dialect(features):
         # So the first tuple's first item is the winning value for this dialect
         # key.
         final_dialect[k] = vs[0][0]
+
+    # Only retain an explicit quoting policy shared by all sampled features.
+    if quote_overrides and len(quote_overrides) == len(features):
+        if all(policy == quote_overrides[0] for policy in quote_overrides):
+            final_dialect["quote overrides"] = quote_overrides[0].copy()
 
     # For backwards compatibility, to figure out the field order to use for the
     # dialect we append additional fields as they are observed, giving priority

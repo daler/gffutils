@@ -56,3 +56,25 @@ In contrast, a GFF dialect might look like this::
 
 As other real-world files are brought to the attention of the developers, it's
 likely that more entries will be added to the dialect.
+
+Quoting individual attributes
+-----------------------------
+
+If a file consistently quotes some attributes but leaves others unquoted,
+supply a dialect with a ``quote overrides`` mapping. For example, to keep
+``Target`` unquoted while quoting the other values::
+
+    import gffutils
+    from gffutils.helpers import infer_dialect
+
+    attrs = 'ID="a";Target=foo 1 4;Name="n"'
+    dialect = infer_dialect(attrs)
+    dialect["quote overrides"] = {"Target": False}
+    line = "chr1\t.\tmatch\t1\t4\t.\t+\t.\t" + attrs
+    db = gffutils.create_db(line, ":memory:", from_string=True, dialect=dialect)
+    assert str(db["a"]) == line
+
+Use ``True`` to strip surrounding quotes on input and restore them on output.
+Unlisted keys follow ``quoted GFF2 values``. Overrides apply across the database
+and are not inferred from text. They cannot preserve different quoting styles
+for the same key on different rows.
