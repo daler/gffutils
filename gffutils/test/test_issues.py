@@ -697,3 +697,24 @@ def test_issue_212():
     f = next(iter(gffutils.DataIterator(data, from_string=True, dialect=inferred_dialect)))
     assert f.dialect["semicolon in quotes"]
     assert f.attributes["note"] == ["Evidence 1a: Function from experimental evidences in the studied strain; PubMedId: 2167836, 2846289, 12682299, 16120674, 1779750, 28166228; Product type f : factor"]
+
+
+@pytest.mark.parametrize("strategy", ["create_unique", "merge"])
+def test_issue_214(strategy):
+    annotation = (
+        "chr1\t.\tgene\t1\t2\t.\t+\t.\tID=gene_1\n"
+        "chr1\t.\tgene\t3\t4\t.\t+\t.\tID=gene_2\n"
+        "chr1\t.\tgene\t5\t6\t.\t+\t.\tID=gene\n"
+        "chr1\t.\tgene\t7\t8\t.\t+\t.\tID=gene\n"
+        "chr1\t.\tgene\t9\t10\t.\t+\t.\tID=gene\n"
+    )
+    db = gffutils.create_db(
+        annotation, ":memory:", from_string=True, merge_strategy=strategy
+    )
+    assert {f.id: f.start for f in db.all_features()} == {
+        "gene_1": 1,
+        "gene_2": 3,
+        "gene": 5,
+        "gene_3": 7,
+        "gene_4": 9,
+    }
