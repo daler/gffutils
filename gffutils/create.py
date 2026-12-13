@@ -373,7 +373,13 @@ class _DBCreator(object):
                 return existing_feature, merge_strategy
 
         elif merge_strategy == "create_unique":
-            f.id = self._increment_featuretype_autoid(f.id)
+            original_id = f.id
+            f.id = self._increment_featuretype_autoid(original_id)
+            cursor = self.conn.cursor()
+            while cursor.execute(
+                "SELECT 1 FROM features WHERE id = ?", (f.id,)
+            ).fetchone():
+                f.id = self._increment_featuretype_autoid(original_id)
             return f, merge_strategy
         else:
             raise ValueError("Invalid merge strategy '%s'" % (merge_strategy))
