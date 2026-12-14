@@ -75,6 +75,6 @@ supply a dialect with a ``quote overrides`` mapping. For example, to keep
     assert str(db["a"]) == line
 
 Use ``True`` to strip surrounding quotes on input and restore them on output.
-Unlisted keys follow ``quoted GFF2 values``. Overrides apply across the database
-and are not inferred from text. They cannot preserve different quoting styles
-for the same key on different rows.
+Unlisted keys follow ``quoted GFF2 values``. Overrides also apply when reading
+a file with ``FeatureDB.update()``. They are not inferred from text and cannot
+preserve different quoting styles for the same key on different rows.

@@ -195,3 +195,18 @@ def test_quote_overrides(attrs, overrides):
     assert "quote overrides" not in helpers._choose_dialect([item, other])
     other.dialect["quote overrides"] = {"Name": False}
     assert "quote overrides" not in helpers._choose_dialect([item, other])
+
+
+def test_quote_overrides_apply_to_updates(tmp_path):
+    attrs = 'ID=a;Name="first"'
+    dialect = helpers.infer_dialect(attrs)
+    dialect["quote overrides"] = {"Name": True}
+    prefix = "chr1\t.\tmatch\t1\t4\t.\t+\t.\t"
+    path = tmp_path / "input.gff3"
+    path.write_text(prefix + attrs + "\n", encoding="utf-8")
+    db = create_db(str(path), ":memory:", dialect=dialect)
+    updated = prefix + 'ID=b;Name="second"'
+    path.write_text(updated.replace(";", "; ") + "\n", encoding="utf-8")
+    db.update(str(path))
+    assert db["b"].attributes["Name"] == ["second"]
+    assert str(db["b"]) == updated
