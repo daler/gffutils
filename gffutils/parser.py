@@ -189,6 +189,7 @@ def _split_keyvals(keyval_str, dialect=None):
         # below if infer_dialect is True
         quoted_values = []
 
+    quote_overrides = dialect.get("quote overrides", {})
     # Now work splitting the keys if needed.
     for i in key_val_tuples:
 
@@ -256,7 +257,7 @@ def _split_keyvals(keyval_str, dialect=None):
             quoted_values.append(quoted)
             dialect["quoted GFF2 values"] = quoted
 
-        if dialect["quoted GFF2 values"] and val:
+        if val and quote_overrides.get(key, dialect["quoted GFF2 values"]):
             val = val.strip('"')
 
         if val:
@@ -383,6 +384,7 @@ def _reconstruct(keyvals, dialect, keep_order=False, sort_attribute_values=False
     if keep_order:
         items.sort(key=sort_key)
 
+    quote_overrides = dialect.get("quote overrides", {})
     for key, val in items:
 
         # Multival sep is usually a comma:
@@ -395,7 +397,7 @@ def _reconstruct(keyvals, dialect, keep_order=False, sort_attribute_values=False
             if val_str:
 
                 # Surround with quotes if needed
-                if dialect["quoted GFF2 values"]:
+                if quote_overrides.get(key, dialect["quoted GFF2 values"]):
                     val_str = '"%s"' % val_str
 
                 # Typically "=" for GFF3 or " " otherwise

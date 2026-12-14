@@ -172,3 +172,41 @@ def test_attributes():
     f = feature.feature_from_line(s)
     f.keep_order = True
     assert str(f) == s, str(f)
+
+
+@pytest.mark.parametrize(
+    "attrs, overrides",
+    [
+        ('ID="a";Target=foo 1 4;Name="n"', {"Target": False}),
+        ('ID=a;Target=foo 1 4;Name="n"', {"Name": True}),
+    ],
+)
+def test_quote_overrides(attrs, overrides):
+    dialect = helpers.infer_dialect(attrs)
+    dialect["quote overrides"] = overrides
+    line = "chr1\t.\tmatch\t1\t4\t.\t+\t.\t" + attrs
+    db = create_db(line, ":memory:", from_string=True, dialect=dialect)
+    item = db["a"]
+    assert item.attributes["Name"] == ["n"]
+    assert item.attributes["Target"] == ["foo 1 4"]
+    assert str(item) == line
+    assert helpers._choose_dialect([item])["quote overrides"] == overrides
+    other = feature.feature_from_line(line)
+    assert "quote overrides" not in helpers._choose_dialect([item, other])
+    other.dialect["quote overrides"] = {"Name": False}
+    assert "quote overrides" not in helpers._choose_dialect([item, other])
+
+
+def test_quote_overrides_apply_to_updates(tmp_path):
+    attrs = 'ID=a;Name="first"'
+    dialect = helpers.infer_dialect(attrs)
+    dialect["quote overrides"] = {"Name": True}
+    prefix = "chr1\t.\tmatch\t1\t4\t.\t+\t.\t"
+    path = tmp_path / "input.gff3"
+    path.write_text(prefix + attrs + "\n", encoding="utf-8")
+    db = create_db(str(path), ":memory:", dialect=dialect)
+    updated = prefix + 'ID=b;Name="second"'
+    path.write_text(updated.replace(";", "; ") + "\n", encoding="utf-8")
+    db.update(str(path))
+    assert db["b"].attributes["Name"] == ["second"]
+    assert str(db["b"]) == updated

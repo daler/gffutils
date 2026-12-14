@@ -1105,6 +1105,14 @@ class FeatureDB(object):
         if not data._peek:
             return self
 
+        # The iterator infers separators from the incoming file, but cannot
+        # infer the database's explicit quoting rules from individual rows.
+        if self.dialect.get("quote overrides"):
+            data.dialect = {
+                **data.dialect,
+                "quote overrides": self.dialect["quote overrides"],
+            }
+
         kwargs["_autoincrements"] = self._autoincrements
 
         if self.dialect["fmt"] == "gtf":
